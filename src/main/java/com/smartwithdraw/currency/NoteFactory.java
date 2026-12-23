@@ -99,8 +99,11 @@ public final class NoteFactory {
             meta.getPersistentDataContainer()
                     .set(signatureKey, PersistentDataType.STRING,
                             NoteValidator.sign(currency.id(), value));
-            meta.getPersistentDataContainer()
-                    .set(createdKey,   PersistentDataType.LONG,    now);
+            // The timestamp is only needed for expiry. Without it, equal notes stack.
+            if (currency.expiryDays() > 0) {
+                meta.getPersistentDataContainer()
+                        .set(createdKey, PersistentDataType.LONG, now);
+            }
 
             note.setItemMeta(meta);
             return note;
