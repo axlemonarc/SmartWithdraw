@@ -1,6 +1,9 @@
 package com.smartwithdraw.listener;
 
 import com.smartwithdraw.SmartWithdraw;
+import com.smartwithdraw.security.NoteKeys;
+import org.bukkit.NamespacedKey;
+import org.bukkit.inventory.meta.ItemMeta;
 import com.smartwithdraw.security.NoteInfo;
 import com.smartwithdraw.security.NoteValidator;
 import com.smartwithdraw.util.Lang;
@@ -20,7 +23,23 @@ public class NoteExpiryListener implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
+        stripTimestamps(event.getPlayer());
         scanAndDestroy(event.getPlayer());
+    }
+
+    // Lets notes made before this patch stack with new ones.
+    private void stripTimestamps(Player player) {
+        NamespacedKey created = new NamespacedKey(
+                SmartWithdraw.getInstance(), NoteKeys.NOTE_CREATED);
+
+        for (ItemStack item : player.getInventory().getContents()) {
+            Optional<NoteInfo> info = NoteValidator.getInfo(item);
+            if (info.isEmpty() || info.get().currency().expiryDays() > 0) continue;
+
+            ItemMeta meta = item.getItemMeta();
+            meta.getPersistentDataContainer().remove(created);
+            item.setItemMeta(meta);
+        }
     }
 
     public static void scanAndDestroy(Player player) {
